@@ -56,6 +56,7 @@ def tg(method, files=None, timeout=60, **params):
     r = requests.post(f"{API}/{method}", data=data, json=None if files else params,
                       files=files, timeout=timeout)
     js = r.json()
+    log.info("tg %s ok=%s", method, js.get("ok"))
     if not js.get("ok"):
         log.warning("%s failed: %s", method, js.get("description"))
     return js
@@ -221,6 +222,7 @@ def handle_update(u):
 def safe(u):
     try:
         handle_update(u)
+        log.info("update %s done", u.get("update_id"))
     except Exception:
         log.exception("update failed")
 
@@ -242,7 +244,8 @@ def hook():
             return "ok"
         seen.append(uid)
         del seen[:-500]
-    pool.submit(safe, u)
+    log.info("update %s: %s", uid, ",".join(k for k in u if k != "update_id"))
+    safe(u)  # обрабатываем сразу: фоновые потоки на Render не запускались
     return "ok"
 
 
